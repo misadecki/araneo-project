@@ -27,8 +27,7 @@ GaitNode::GaitNode() : Node("gait_node"), last_cmd(now()), last_tick(now()) {
     arm[i] = p_body.y / v_ref;
   }
 
-
-  speed_scale = declare_parameter("speed_scale", 1.0);
+  speed_scale = 1 / v_ref;
   turn_scale = declare_parameter("turn_scale", 1.0);
   cmd_timeout = declare_parameter("cmd_timeout", 0.5);
   declare_parameter("time_scale", 1.0);
