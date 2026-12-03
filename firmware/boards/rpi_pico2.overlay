@@ -7,11 +7,59 @@
     };
   };
 
-  servo_lf: servo-lf {
+  servo_flc: servo-flc {
     compatible = "pwm-servo";
     pwms = <&pwm 2 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
-    min-pulse = <PWM_USEC(1000)>;
-    max-pulse = <PWM_USEC(2000)>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_flt: servo-flt {
+    compatible = "pwm-servo";
+    pwms = <&pwm 3 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_frc: servo-frc {
+    compatible = "pwm-servo";
+    pwms = <&pwm 4 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_frt: servo-frt {
+    compatible = "pwm-servo";
+    pwms = <&pwm 5 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_blc: servo-blc {
+    compatible = "pwm-servo";
+    pwms = <&pwm 6 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+  servo_blt: servo-blt {
+    compatible = "pwm-servo";
+    pwms = <&pwm 7 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_brc: servo-brc {
+    compatible = "pwm-servo";
+    pwms = <&pwm 8 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
+  };
+
+  servo_brt: servo-brt {
+    compatible = "pwm-servo";
+    pwms = <&pwm 9 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+    min-pulse = <PWM_USEC(500)>;
+    max-pulse = <PWM_USEC(2500)>;
   };
 
   buttons {
@@ -33,9 +81,17 @@
   aliases {
     display0 = &oled;
     debugled = &debug_led;
-    servolf = &servo_lf;
+    servoflc = &servo_flc;
+    servoflt = &servo_flt;
+    servofrc = &servo_frc;
+    servofrt = &servo_frt;
+    servoblc = &servo_blc;
+    servoblt = &servo_blt;
+    servobrc = &servo_brc;
+    servobrt = &servo_brt;
     sw0 = &button;
     buck = &buck_en;
+    watchdog0 = &wdt0;
   };
 
   chosen {
@@ -90,6 +146,10 @@
 };
 
 &gpio0 {
+  status = "okay";
+};
+
+&wdt0 {
   status = "okay";
 };
 
