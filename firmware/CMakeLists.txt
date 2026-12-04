@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20.0)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(DTC_OVERLAY_FILE "${CMAKE_CURRENT_SOURCE_DIR}/boards/rpi_pico2.overlay")
+list(APPEND ZEPHYR_EXTRA_MODULES
+  "/workspace/zephyrproject/modules/lib/micro_ros_zephyr_module/modules/libmicroros"
+)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(araneo LANGUAGES C)
 
@@ -15,7 +19,7 @@ target_sources(app PRIVATE
   # src/display_manager.c
   # src/led.c
   # src/buck.c
+  src/micro_ros_client.c
   # src/wifi.c
   # src/communication.c
-  src/micro_ros_client.c
 )
