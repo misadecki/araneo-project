@@ -8,7 +8,7 @@ static const struct device *display = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
 
 LOG_MODULE_REGISTER(oled, 3);
 
-void setup_display() {
+void setup_display(void) {
   if (!device_is_ready(display)) {
     LOG_ERR("Display not ready");
     return;
