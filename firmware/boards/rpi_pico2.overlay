@@ -123,8 +123,8 @@
   pinctrl-names = "default";
 
   oled: oled@3c {
-    status = "disabled";
-    compatible="solomon,ssd1306";
+    status = "okay";
+    compatible="solomon,ssd1306fb";
     reg = <0x3c>;
     height = <64>;
     width = <128>;
