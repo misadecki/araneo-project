@@ -19,6 +19,15 @@ typedef enum {
   SERVO_COUNT
 } servo_id_t;
 
+BUILD_ASSERT(SERVO_FRONT_LEFT_COXA   == 0, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_FRONT_LEFT_TIBIA  == 1, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_FRONT_RIGHT_COXA  == 2, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_FRONT_RIGHT_TIBIA == 3, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_BACK_LEFT_COXA    == 4, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_BACK_LEFT_TIBIA   == 5, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_BACK_RIGHT_COXA   == 6, "order must match ServoCmd.msg");
+BUILD_ASSERT(SERVO_BACK_RIGHT_TIBIA  == 7, "order must match ServoCmd.msg");
+
 struct servo_config {
   struct pwm_dt_spec pwm;
   float zero_deg;
