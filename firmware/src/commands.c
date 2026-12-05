@@ -18,7 +18,7 @@ int cmd_oled_set_face(const struct shell *sh, size_t argc, char **argv) {
 
   if (icon_id_from_str(argv[1], &icon_id) < 0) {
     shell_error(sh, "Unknown icon.");
-    return EINVAL;
+    return -EINVAL;
   }
 
   draw_img(get_icon(icon_id));
@@ -117,7 +117,7 @@ static int servo_cmd_zero(const struct shell *sh, size_t argc, char **argv) {
   const float zero = c->current_deg - (float)c->dir * servo_rest_rad(id) * RAD_TO_DEG;
   const int ret = servo_set_zero_deg(id, zero);
   if (ret < 0) return ret;
-  shell_print(sh, "%s: zero_deg = %1.f (angle_rest = %.1f, rest = %.3f rad)",
+  shell_print(sh, "%s: zero_deg = %.1f (angle_rest = %.1f, rest = %.3f rad)",
               servo_name(id), (double)zero, (double)c->current_deg,
               (double)servo_rest_rad(id));
   return 0;
