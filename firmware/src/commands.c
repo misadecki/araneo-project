@@ -4,6 +4,7 @@
 #include "oled.h"
 #include "servo.h"
 #include "servo_thread.h"
+#include "zephyr/shell/shell.h"
 #include <math.h>
 
 int cmd_oled_set_face(const struct shell *sh, size_t argc, char **argv) {
@@ -42,7 +43,7 @@ static int parse_float(const struct shell *sh, const char *s, float *out) {
   return 0;
 }
 // servo deg <id> <deg>
-static int servo_cmd_raw(const struct shell *sh, size_t argc, char **argv) {
+static int servo_cmd_deg(const struct shell *sh, size_t argc, char **argv) {
   servo_id_t id;
   float deg;
   if (parse_servo_id(sh, argv[1], &id) < 0 || parse_float(sh, argv[2], &deg) < 0)
@@ -96,7 +97,8 @@ static int servo_cmd_off(const struct shell *sh, size_t argc, char **argv) {
 // servo rest -- all servos to default position
 static int servo_cmd_rest(const struct shell *sh, size_t argc, char **argv) {
   servo_manual_set(true);
-  servo_rest_write();
+  const int ret = servo_rest_write();
+  if (ret < 0) return -EINVAL;
   shell_print(sh, "Rest pose written.");
   return 0;
 }
@@ -133,5 +135,79 @@ static int servo_cmd_dir(const struct shell *sh, size_t argc, char **argv) {
   }
   return servo_set_dir(id, (int8_t)dir);
 }
+// servo min|max <id> -- set min or max angle
+static int set_limits(const struct shell *sh, const char *name, bool is_min) {
+  servo_id_t id;
+  if (parse_servo_id(sh, name, &id) < 0) return -EINVAL;
 
+  const struct servo_config *c = servo_cfg(id);
+  const float cur = c->current_deg;
+  const int ret = is_min ? servo_set_limits(id, cur, c->max_deg) :
+    servo_set_limits(id, c->min_deg, cur);
+  if (ret < 0) {
+    shell_error(sh, "Limits must be min < max: %d.", ret);
+    return ret;
+  }
+  shell_print(sh, "%s: %s = %.1f", servo_name(id), is_min ? "min" : "max",
+              (double)cur);
+  return 0;
+}
+
+static int servo_cmd_min(const struct shell *sh, size_t argc, char **argv) {
+  return set_limits(sh, argv[1], true);
+}
+
+static int servo_cmd_max(const struct shell *sh, size_t argc, char **argv) {
+  return set_limits(sh, argv[1], false);
+}
+// servo table -- print calibration params
+static int servo_cmd_table(const struct shell *sh, size_t argc, char **argv) {
+  for (int i = 0; i < SERVO_COUNT; ++i) {
+    const struct servo_config *c = servo_cfg((servo_id_t)i);
+    shell_print(sh, "%-8s zero=%6.1f dir=%+d min=%6.1f max=%6.1f",
+                servo_name((servo_id_t)i), (double)(c->zero_deg), (int)c->dir,
+                (double)c->min_deg, (double)c->max_deg);
+  }
+  return 0;
+}
+
+static int servo_cmd_jog(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  float da;
+  if (parse_servo_id(sh, argv[1], &id) < 0 || parse_float(sh, argv[2], &da) < 0) {
+    return -EINVAL;
+  }
+
+  servo_manual_set(true);
+  const int ret = servo_set_deg(id, servo_get_deg(id) + da);
+  if (ret < 0) {
+    shell_error(sh, "Failed to set angle %d.", ret);
+    return ret;
+  }
+  shell_print(sh, "%s: %.1f deg", servo_name(id), (double)servo_get_deg(id));
+  return 0;
+}
+
+SHELL_STATIC_SUBCMD_SET_CREATE(servo_cmds,
+  SHELL_CMD_ARG(deg, NULL, "<id> <deg> -- set angle [deg]", servo_cmd_deg, 3, 0),
+  SHELL_CMD_ARG(rad, NULL, "<id> <rad> -- set angle [rad]", servo_cmd_rad, 3, 0),
+  SHELL_CMD_ARG(off, NULL, "<id|all> -- disable servo/all servos", servo_cmd_off, 2, 0),
+
+  SHELL_CMD(rest, NULL, "Rest pose for current calibration", servo_cmd_rest),
+  SHELL_CMD(run, NULL, "Disable manual control (activate ROS 2 control)",
+                servo_cmd_run),
+  SHELL_CMD_ARG(zero, NULL, "<id> -- set zero_deg from current pose at rest",
+                servo_cmd_zero, 2, 0),
+  SHELL_CMD_ARG(dir, NULL, "<id> <1|-1> -- set servo direction", servo_cmd_dir, 3, 0),
+  SHELL_CMD_ARG(min, NULL, "<id> -- set min limit to current angle",
+                servo_cmd_min, 2, 0),
+  SHELL_CMD_ARG(max, NULL, "<id> -- set max limit to current angle",
+                servo_cmd_max, 2, 0),
+  SHELL_CMD(table, NULL, "print calibration table", servo_cmd_table),
+  SHELL_CMD_ARG(jog, NULL, "<id> <delta_deg> -- shift angle by delta_deg",
+                servo_cmd_jog, 3, 0),
+  SHELL_SUBCMD_SET_END
+);
+
+SHELL_CMD_REGISTER(servo, &servo_cmds, "Servo commands", NULL);
 SHELL_CMD_REGISTER(face, NULL, "OLED commands", cmd_oled_set_face);
