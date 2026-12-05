@@ -113,7 +113,10 @@
 
   pwm_default: pwm_default {
     group1 {
-      pinmux = <PWM_1A_P2>;
+      pinmux = <PWM_1A_P2>, <PWM_1B_P3>,
+               <PWM_2A_P4>, <PWM_2B_P5>,
+               <PWM_3A_P6>, <PWM_3B_P7>,
+               <PWM_4A_P8>, <PWM_4B_P9>;
     };
   };
 };
@@ -140,11 +143,18 @@
   };
 };
 
+&i2c1 {
+  status = "disabled";
+};
+
 &pwm {
   status = "okay";
   pinctrl-0 = <&pwm_default>;
   pinctrl-names = "default";
   divider-int-1 = <128>; 
+  divider-int-2 = <128>;
+  divider-int-3 = <128>;
+  divider-int-4 = <128>;
 };
 
 &gpio0 {
@@ -153,6 +163,10 @@
 
 &wdt0 {
   status = "okay";
+};
+
+&uart0 {
+  status = "disabled";
 };
 
 &zephyr_udc0 {
