@@ -3502,7 +3502,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -3530,7 +3530,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Custom:INDPM112100X400N"
+		(property "Footprint" "custom_footprints:INDPM112100X400N"
 			(at 110.49 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -4319,7 +4319,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Custom:SOT50P160X60-6N"
+		(property "Footprint" "custom_footprints:SOT50P160X60-6N"
 			(at 140.97 157.15 0)
 			(hide yes)
 			(show_name no)
@@ -4714,7 +4714,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -4796,7 +4796,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -5392,7 +5392,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)

@@ -2379,7 +2379,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Custom:BMI270"
+		(property "Footprint" "custom_footprints:BMI270"
 			(at 148.59 173.66 0)
 			(hide yes)
 			(show_name no)

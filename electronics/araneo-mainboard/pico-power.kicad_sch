@@ -2116,7 +2116,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Custom:SOT95P280X110-6N"
+		(property "Footprint" "custom_footprints:SOT95P280X110-6N"
 			(at 156.21 148.26 0)
 			(hide yes)
 			(show_name no)
@@ -3579,7 +3579,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -3605,7 +3605,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Custom:PA4302103NLT"
+		(property "Footprint" "custom_footprints:PA4302103NLT"
 			(at 179.07 58.42 0)
 			(hide yes)
 			(show_name no)
