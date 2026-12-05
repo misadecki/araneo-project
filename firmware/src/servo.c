@@ -26,6 +26,16 @@ const char* servo_name(servo_id_t id) {
   return (id < SERVO_COUNT) ? NAMES[id] : "?";
 }
 
+int servo_id_from_str(const char *str, servo_id_t *id) {
+  if (str == NULL || id == NULL) return -EINVAL;
+  for (int i = 0; i < SERVO_COUNT; ++i)
+    if (strcasecmp(str, NAMES[i]) == 0) {
+      *id = (servo_id_t)i;
+      return 0;
+    }
+  return -ENOENT;
+}
+
 // to be masured
 static struct servo_config servos[SERVO_COUNT] = {
   SERVO(SERVO_FRONT_LEFT_COXA, DT_NODELABEL(servo_flc), 90.0f, 1, 0.0f, 180.0f),
@@ -37,6 +47,32 @@ static struct servo_config servos[SERVO_COUNT] = {
   SERVO(SERVO_BACK_RIGHT_COXA, DT_NODELABEL(servo_brc), 90.0f, 1, 0.0f, 180.0f),
   SERVO(SERVO_BACK_RIGHT_TIBIA, DT_NODELABEL(servo_brt), 90.0f, 1, 0.0f, 180.0f),
 };
+
+const struct servo_config* servo_cfg(servo_id_t id) {
+  return (id < SERVO_COUNT ? &servos[id] : NULL);
+}
+
+int servo_set_zero_deg(servo_id_t id, float zero_deg) {
+  if (id >= SERVO_COUNT || !isfinite(zero_deg)) return -EINVAL;
+  servos[id].zero_deg = zero_deg;
+  return 0;
+}
+
+int servo_set_dir(servo_id_t id, int8_t dir) {
+  if (id >= SERVO_COUNT || (dir != 1 && dir != -1)) return -EINVAL;
+  servos[id].dir = dir;
+  return 0;
+}
+
+int servo_set_limits(servo_id_t id, float min_deg, float max_deg) {
+  if (id >= SERVO_COUNT || !isfinite(min_deg) || !isfinite(max_deg) || 
+      min_deg > max_deg)
+    return -EINVAL;
+
+  servos[id].min_deg = min_deg;
+  servos[id].max_deg = max_deg;
+  return 0;
+}
 
 float servo_get_deg(servo_id_t id) {
   if (id >= SERVO_COUNT)

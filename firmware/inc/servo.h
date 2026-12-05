@@ -28,11 +28,6 @@ struct servo_config {
   float current_deg;
 };
 
-struct servo_arg_map {
-  const char *arg;
-  servo_id_t id;
-};
-
 int servo_init_all(void);
 int servo_init(servo_id_t id);
 int servo_set_deg(servo_id_t id, float deg);
@@ -43,6 +38,7 @@ float servo_get_rad(servo_id_t id);
 void servo_write_all_rad(const float rad[SERVO_COUNT]);
 const struct servo_config* servo_cfg(servo_id_t id);
 const char* servo_name(servo_id_t id);
+int servo_id_from_str(const char* str, servo_id_t *id);
 int servo_set_zero_deg(servo_id_t id, float zero_deg);
 int servo_set_dir(servo_id_t id, int8_t dir);
 int servo_set_limits(servo_id_t id, float min_deg, float max_deg);
