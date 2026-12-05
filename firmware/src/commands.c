@@ -41,7 +41,7 @@ static int parse_float(const struct shell *sh, const char *s, float *out) {
   }
   return 0;
 }
-// servo raw <id> <deg>
+// servo deg <id> <deg>
 static int servo_cmd_raw(const struct shell *sh, size_t argc, char **argv) {
   servo_id_t id;
   float deg;
@@ -57,7 +57,7 @@ static int servo_cmd_raw(const struct shell *sh, size_t argc, char **argv) {
   shell_print(sh, "%s: %.1f deg", servo_name(id), (double)servo_get_deg(id));
   return 0;
 }
-
+//servo rad <id> <rad>
 static int servo_cmd_rad(const struct shell *sh, size_t argc, char **argv) {
   servo_id_t id;
   float rad;
@@ -75,7 +75,7 @@ static int servo_cmd_rad(const struct shell *sh, size_t argc, char **argv) {
               (double)servo_get_deg(id));
   return 0;
 }
-
+// servo off <id|all>
 static int servo_cmd_off(const struct shell *sh, size_t argc, char **argv) {
   servo_manual_set(true);
   if (strcmp(argv[1], "all") == 0) {
@@ -92,6 +92,46 @@ static int servo_cmd_off(const struct shell *sh, size_t argc, char **argv) {
     shell_error(sh, "Failed to disable servo: %d.", ret);
   }
   return ret;
+}
+// servo rest -- all servos to default position
+static int servo_cmd_rest(const struct shell *sh, size_t argc, char **argv) {
+  servo_manual_set(true);
+  servo_rest_write();
+  shell_print(sh, "Rest pose written.");
+  return 0;
+}
+// servo run -- disable manual control (activate ROS 2 control)
+static int servo_cmd_run(const struct shell *sh, size_t argc, char **argv) {
+  servo_manual_set(false);
+  shell_print(sh, "Manual control disabled.");
+  return 0;
+}
+// servo zero <id> -- set servo to rest position
+static int servo_cmd_zero(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  if (parse_servo_id(sh, argv[1], &id) < 0) return -EINVAL;
+
+  const struct servo_config *c = servo_cfg(id);
+  const float zero = c->current_deg - (float)c->dir * servo_rest_rad(id) * RAD_TO_DEG;
+  const int ret = servo_set_zero_deg(id, zero);
+  if (ret < 0) return ret;
+  shell_print(sh, "%s: zero_deg = %1.f (angle_rest = %.1f, rest = %.3f rad)",
+              servo_name(id), (double)zero, (double)c->current_deg,
+              (double)servo_rest_rad(id));
+  return 0;
+}
+// servo dir <id> <1|-1> -- set servo direction
+static int servo_cmd_dir(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  if (parse_servo_id(sh, argv[1], &id) < 0) return -EINVAL;
+
+  char *end;
+  const long dir = strtol(argv[2], &end, 10);
+  if (*end != '\0' || (dir != 1 && dir != -1)) {
+    shell_error(sh, "dir must be 1 or -1.");
+    return -EINVAL;
+  }
+  return servo_set_dir(id, (int8_t)dir);
 }
 
 SHELL_CMD_REGISTER(face, NULL, "OLED commands", cmd_oled_set_face);
