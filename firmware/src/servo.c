@@ -1,53 +1,54 @@
 #include "servo.h"
 #include <zephyr/logging/log.h>
 #include <strings.h>
+#include <math.h>
 
 LOG_MODULE_REGISTER(servo, LOG_LEVEL_INF);
+BUILD_ASSERT(SERVO_COUNT == 8);
 
-static struct servo_arg_map servo_args[] = {
-  {"coxa_lf", SERVO_COXA_LEFT_FRONT},
-  {"coxa_lb", SERVO_COXA_LEFT_BACK},
-  {"coxa_rf", SERVO_COXA_RIGHT_FRONT},
-  {"coxa_rb", SERVO_COXA_RIGHT_BACK},
-  {"tibia_lf", SERVO_TIBIA_LEFT_FRONT},
-  {"tibia_lb", SERVO_TIBIA_LEFT_BACK},
-  {"tibia_rf", SERVO_TIBIA_RIGHT_FRONT},
-  {"tibia_rb", SERVO_TIBIA_RIGHT_BACK},
-};
+#define SERVO(id, node, zero, d, lo, hi) \
+  [id] = {.pwm = PWM_DT_SPEC_GET(node), .zero_deg = (zero), \
+          .dir = (d), .min_deg = (lo), .max_deg = (hi), .current_deg = (zero), \
+          .min_pulse_ns = DT_PROP(node, min_pulse), .max_pulse_ns = DT_PROP(node, max_pulse)}
 
+// to be masured
 static struct servo_config servos[SERVO_COUNT] = {
-  [SERVO_COXA_LEFT_BACK] = {
-    .pwm = PWM_DT_SPEC_GET(DT_ALIAS(servolf)),
-    .current_angle = 90,
-    .offset_deg = SERVO_COXA_LEFT_BACK_OFFSET
-  },
+  SERVO(SERVO_FRONT_LEFT_COXA, DT_NODELABEL(servo_flc), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_FRONT_LEFT_TIBIA, DT_NODELABEL(servo_flt), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_FRONT_RIGHT_COXA, DT_NODELABEL(servo_frc), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_FRONT_RIGHT_TIBIA, DT_NODELABEL(servo_frt), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_BACK_LEFT_COXA, DT_NODELABEL(servo_blc), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_BACK_LEFT_TIBIA, DT_NODELABEL(servo_blt), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_BACK_RIGHT_COXA, DT_NODELABEL(servo_brc), 90.0f, 1, 0.0f, 180.0f),
+  SERVO(SERVO_BACK_RIGHT_TIBIA, DT_NODELABEL(servo_brt), 90.0f, 1, 0.0f, 180.0f),
 };
 
-int servo_id_from_str(const char *str, servo_id_t *id) {
-  if (str == NULL || id == NULL)
-    return -1;
+float servo_get_deg(servo_id_t id) {
+  if (id >= SERVO_COUNT)
+    return NAN;
 
-  for (size_t i = 0; i < sizeof(servo_args) / sizeof(servo_args[0]); ++i) {
-    if (strcasecmp(str, servo_args[i].arg) == 0) {
-      *id = servo_args[i].id;
-      return 0;
-    }
-  }
-
-  return -2;
+  return servos[id].current_deg;
 }
 
-int servo_get_angle(servo_id_t id) {
-  if (id >= SERVO_COUNT)
-    return -1;
+float servo_get_rad(servo_id_t id) {
+  if (id >= SERVO_COUNT) 
+    return NAN;
 
-  return servos[id].current_angle;
+  const struct servo_config *s = &servos[id];
+  return s->dir * (s->current_deg - s->zero_deg) / RAD_TO_DEG;
 }
 
 int servo_init(servo_id_t id) {
-  if (!pwm_is_ready_dt(&servos[id].pwm)) {
-    LOG_ERR("PWM for %d servo isn't ready.\n", id);
-    return -1;
+  if (id >= SERVO_COUNT)
+    return -EINVAL;
+  const struct servo_config *s = &servos[id];
+  if (!pwm_is_ready_dt(&s->pwm)) {
+    LOG_ERR("PWM for %d servo isn't ready.", id);
+    return -ENODEV;
+  }
+  if (s->dir != 1 && s->dir != -1) {
+    LOG_ERR("Servo: %d: dir must be 1 or -1.", id);
+    return -EINVAL;
   }
 
   return 0;
@@ -55,46 +56,46 @@ int servo_init(servo_id_t id) {
 
 int servo_init_all(void) {
   for (size_t i = 0; i < SERVO_COUNT; ++i) {
-    if (servo_init(i) < 0)
-      return -1;
-
-    servo_set_angle((servo_id_t)i, 90);
+    const int r = servo_init((servo_id_t)i);
+    if (r < 0)
+      return r;
   }
 
   LOG_INF("Initialized %d servos.\n", SERVO_COUNT);
   return 0;
 }
 
-int servo_set_angle(servo_id_t id, uint32_t angle_deg) {
-  if (id >= SERVO_COUNT || !pwm_is_ready_dt(&servos[id].pwm))
-    return -1;
-
+int servo_set_deg(servo_id_t id, float deg) {
+  if (id >= SERVO_COUNT)
+    return -EINVAL;
   struct servo_config *s = &servos[id];
+  if (!pwm_is_ready_dt(&s->pwm))
+    return -ENODEV;
+  if (!isfinite(deg))
+    return -EINVAL;
 
-  if (angle_deg < 0)
-    angle_deg = 0;
+  deg = fminf(fmaxf(deg, s->min_deg), s->max_deg);
+  const float us = s->min_pulse_ns + (s->max_pulse_ns - s->min_pulse_ns) * (deg / 180.0f);
+  const int ret = pwm_set_pulse_dt(&s->pwm, (uint32_t)(us * 1000.0f));
+  if (ret == 0) s->current_deg = deg;
 
-  if (angle_deg > 180)
-    angle_deg = 180;
+  return ret;
+}
 
-  int32_t real_angle_deg = angle_deg + s->offset_deg;
+int servo_set_rad(servo_id_t id, float rad) {
+  if (id >= SERVO_COUNT)
+    return -EINVAL;
+  const struct servo_config *s = &servos[id];
+  return servo_set_deg(id, s->zero_deg + s->dir * rad * RAD_TO_DEG);
+}
 
-  if (real_angle_deg < 0)
-    real_angle_deg = 0;
+int servo_off(servo_id_t id) {
+  if (id >= SERVO_COUNT)
+    return -EINVAL;
+  return pwm_set_pulse_dt(&servos[id].pwm, 0);
+}
 
-  if (real_angle_deg > 180)
-    real_angle_deg = 180;
-
-  uint32_t pulse_us = MIN_PULSE_US + ((MAX_PULSE_US - MIN_PULSE_US) *
-    real_angle_deg / 180);
-
-  int ret = pwm_set_pulse_dt(&s->pwm, PWM_USEC(pulse_us));
-
-  if (ret < 0) {
-    LOG_ERR("Failed to set PWM for servo %d (%d).\n", id, ret);
-    return ret;
-  }
-
-  s->current_angle = angle_deg;
-  return 0;
+void servo_write_all_rad(const float *rad) {
+  for (int i = 0; i < SERVO_COUNT; ++i)
+    servo_set_rad((servo_id_t)i, rad[i]);
 }
