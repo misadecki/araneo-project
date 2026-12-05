@@ -1,7 +1,6 @@
 #ifndef SERVO_THREAD_C
 #define SERVO_THREAD_C
 
-#include "servo.h"
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <math.h>
@@ -33,6 +32,14 @@ void servo_manual_set(bool on) {
   atomic_set(&servo_manual, on ? 1 : 0);
 }
 
+void servo_rest_write(void) {
+  servo_write_all_rad(REST);
+}
+
+float servo_rest_rad(servo_id_t id) {
+  return REST[id];
+}
+
 static float max_dev(const float a[SERVO_COUNT], const float b[SERVO_COUNT]) {
   float m = 0.0f;
   for (int i = 0; i < SERVO_COUNT; ++i)
@@ -41,6 +48,8 @@ static float max_dev(const float a[SERVO_COUNT], const float b[SERVO_COUNT]) {
   return m;
 }
 
+// cur -- last set angles
+// tgt -- target
 static float ramp(float cur, float tgt, float step) {
   const float d = tgt - cur;
   if (d > step) return cur + step;
