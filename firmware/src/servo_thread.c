@@ -65,6 +65,9 @@ static void servo_thread(void *a, void *b, void *c) {
   servo_write_all_rad(cur);
 
   const int wdt_id = task_wdt_add(WDT_TIMEOUT_MS, NULL, NULL);
+  if (wdt_id < 0) {
+    LOG_ERR("Servo watchdog add failed %d.", wdt_id);
+  }
   bool locked = true;
   bool pwm_off = false;
   bool was_manual = false;
@@ -113,7 +116,9 @@ static void servo_thread(void *a, void *b, void *c) {
       #endif
     }
 
-    task_wdt_feed(wdt_id);
+    if (task_wdt_feed(wdt_id) != 0) {
+      LOG_ERR("Servo watchdog feed error.");
+    }
 
     next += SERVO_PERIOD_MS;
     if (next < k_uptime_get())

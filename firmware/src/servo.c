@@ -112,7 +112,7 @@ int servo_init_all(void) {
       return r;
   }
 
-  LOG_INF("Initialized %d servos.\n", SERVO_COUNT);
+  LOG_INF("Initialized %d servos.", SERVO_COUNT);
   return 0;
 }
 
@@ -126,8 +126,8 @@ int servo_set_deg(servo_id_t id, float deg) {
     return -EINVAL;
 
   deg = fminf(fmaxf(deg, s->min_deg), s->max_deg);
-  const float us = s->min_pulse_ns + (s->max_pulse_ns - s->min_pulse_ns) * (deg / 180.0f);
-  const int ret = pwm_set_pulse_dt(&s->pwm, (uint32_t)(us * 1000.0f));
+  const float ns = s->min_pulse_ns + (s->max_pulse_ns - s->min_pulse_ns) * (deg / 180.0f);
+  const int ret = pwm_set_pulse_dt(&s->pwm, (uint32_t)ns);
   if (ret == 0) s->current_deg = deg;
 
   return ret;
@@ -148,6 +148,7 @@ int servo_off(servo_id_t id) {
 
 int servo_write_all_rad(const float *rad) {
   for (int i = 0; i < SERVO_COUNT; ++i)
-    if (servo_set_rad((servo_id_t)i, rad[i]) < 0) return -EINVAL;
+    if (servo_set_rad((servo_id_t)i, rad[i]) < 0)
+      LOG_ERR("%d servo failed.", i);
   return 0;
 }
