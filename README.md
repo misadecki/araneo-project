@@ -163,6 +163,13 @@ git -C modules/lib/micro_ros_zephyr_module apply \
     /workspace/araneo-project/firmware/patches/libmicroros-quadruped.patch
 ```
 
+You need to use udev rules for USB shell and ROS communication:
+
+```bash
+sudo cp tools/udev/99-araneo.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
 ### Why a patch for `quadruped_msgs`
 
 This branch of the module has a hard-coded list of packages (`libmicroros.mk`) and does not support `extra_packages`. The patch adds one line to the rule that prepares `micro_ros_src/src`:

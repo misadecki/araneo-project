@@ -341,7 +341,6 @@ micro-ROS-Agent
 zephyr
 modules
 bootloader
-tools
 .west
 
 results
