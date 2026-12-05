@@ -11,6 +11,21 @@ BUILD_ASSERT(SERVO_COUNT == 8);
           .dir = (d), .min_deg = (lo), .max_deg = (hi), .current_deg = (zero), \
           .min_pulse_ns = DT_PROP(node, min_pulse), .max_pulse_ns = DT_PROP(node, max_pulse)}
 
+static const char* const NAMES[SERVO_COUNT] = {
+  [SERVO_FRONT_LEFT_COXA] = "flc",
+  [SERVO_FRONT_LEFT_TIBIA] = "flt",
+  [SERVO_FRONT_RIGHT_COXA] = "frc",
+  [SERVO_FRONT_RIGHT_TIBIA] = "frt",
+  [SERVO_BACK_LEFT_COXA] = "blc",
+  [SERVO_BACK_LEFT_TIBIA] = "blt",
+  [SERVO_BACK_RIGHT_COXA] = "brc",
+  [SERVO_BACK_RIGHT_TIBIA] = "brt"
+};
+
+const char* servo_name(servo_id_t id) {
+  return (id < SERVO_COUNT) ? NAMES[id] : "?";
+}
+
 // to be masured
 static struct servo_config servos[SERVO_COUNT] = {
   SERVO(SERVO_FRONT_LEFT_COXA, DT_NODELABEL(servo_flc), 90.0f, 1, 0.0f, 180.0f),
