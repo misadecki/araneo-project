@@ -8,10 +8,11 @@ CompileFlags:
     - -fno-printf-return-value
     - -fno-freestanding
     - -specs=*
-    - -D__errno_t=int
   Add:
     - --target=arm-none-eabi
     - -mcpu=cortex-m33+nodsp+nofp
     - -mfloat-abi=soft
-    - -nostdlibinc
-    - -isystem/usr/arm-none-eabi/picolibc/include/
+
+Diagnostics:
+  Suppress:
+    - redefinition_different_typedef
