@@ -4,6 +4,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/pwm.h>
 
+#define RAD_TO_DEG 57.2957795f
+
 typedef enum {
   SERVO_FRONT_LEFT_COXA = 0,
   SERVO_FRONT_LEFT_TIBIA,
@@ -37,6 +39,7 @@ int servo_set_deg(servo_id_t id, float deg);
 int servo_set_rad(servo_id_t id, float rad);
 int servo_off(servo_id_t id);
 float servo_get_deg(servo_id_t id);
+float servo_get_rad(servo_id_t id);
 void servo_write_all_rad(const float rad[SERVO_COUNT]);
 
 #endif // SERVO_H__
