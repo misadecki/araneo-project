@@ -2,23 +2,96 @@
 #include <stdlib.h>
 #include "icons.h"
 #include "oled.h"
+#include "servo.h"
+#include "servo_thread.h"
+#include <math.h>
 
-int cmd_oled_set_face(const struct shell *sh, int argc, char **argv) {
-  if (argc < 1) {
+int cmd_oled_set_face(const struct shell *sh, size_t argc, char **argv) {
+  if (argc < 2) {
     shell_error(sh, "Usage: face [face_id] <standard | angry | sad | smile | "
                 "kidding | eliza | sleep | shocked | excited>");
-    return -1;
+    return -EINVAL;
   }
 
   icon_id_t icon_id;
 
   if (icon_id_from_str(argv[1], &icon_id) < 0) {
     shell_error(sh, "Unknown icon.");
-    return -2;
+    return EINVAL;
   }
 
   draw_img(get_icon(icon_id));
   return 0;
+}
+
+static int parse_servo_id(const struct shell *sh, const char *s, servo_id_t *id) {
+  if (servo_id_from_str(s, id) < 0) {
+    shell_error(sh, "Unknown servo: %s", s);
+    return -EINVAL;
+  }
+  return 0;
+}
+
+static int parse_float(const struct shell *sh, const char *s, float *out) {
+  char *end;
+  *out = strtof(s, &end);
+  if (end == s || *end != '\0' || !isfinite(*out)) {
+    shell_error(sh, "Invalid number %s", s);
+    return -EINVAL;
+  }
+  return 0;
+}
+// servo raw <id> <deg>
+static int servo_cmd_raw(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  float deg;
+  if (parse_servo_id(sh, argv[1], &id) < 0 || parse_float(sh, argv[2], &deg) < 0)
+    return -EINVAL;
+  
+  servo_manual_set(true);
+  const int ret = servo_set_deg(id, deg);
+  if (ret < 0) {
+    shell_error(sh, "Failed to set servo: %d.", ret);
+    return ret;
+  }
+  shell_print(sh, "%s: %.1f deg", servo_name(id), (double)servo_get_deg(id));
+  return 0;
+}
+
+static int servo_cmd_rad(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  float rad;
+
+  if (parse_servo_id(sh, argv[1], &id) < 0 || parse_float(sh, argv[2], &rad) < 0)
+    return -EINVAL;
+
+  servo_manual_set(true);
+  const int ret = servo_set_rad(id, rad);
+  if (ret < 0) {
+    shell_error(sh, "Failed to set servo: %d.", ret);
+    return ret;
+  }
+  shell_print(sh, "%s: %.3f, rad (%.1f) deg", servo_name(id), (double)rad,
+              (double)servo_get_deg(id));
+  return 0;
+}
+
+static int servo_cmd_off(const struct shell *sh, size_t argc, char **argv) {
+  servo_manual_set(true);
+  if (strcmp(argv[1], "all") == 0) {
+    for (int i = 0; i < SERVO_COUNT; ++i) servo_off((servo_id_t)i);
+
+    shell_print(sh, "All servos disabled.");
+    return 0;
+  }
+
+  servo_id_t id;
+  if (parse_servo_id(sh, argv[1], &id) < 0) return -EINVAL;
+  const int ret = servo_off(id);
+  if (ret < 0) {
+    shell_error(sh, "Failed to disable servo: %d.", ret);
+  }
+  return ret;
 }
 
 SHELL_CMD_REGISTER(face, NULL, "OLED commands", cmd_oled_set_face);
