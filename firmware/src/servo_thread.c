@@ -1,6 +1,3 @@
-#ifndef SERVO_THREAD_C
-#define SERVO_THREAD_C
-
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <math.h>
@@ -132,5 +129,3 @@ static int wdt_sys_init(void) {
 }
 
 SYS_INIT(wdt_sys_init, POST_KERNEL, CONFIG_APPLICATION_INIT_PRIORITY);
-
-#endif // SERVO_THREAD_C
