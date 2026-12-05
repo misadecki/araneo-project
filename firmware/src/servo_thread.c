@@ -32,8 +32,8 @@ void servo_manual_set(bool on) {
   atomic_set(&servo_manual, on ? 1 : 0);
 }
 
-void servo_rest_write(void) {
-  servo_write_all_rad(REST);
+int servo_rest_write(void) {
+  return servo_write_all_rad(REST);
 }
 
 float servo_rest_rad(servo_id_t id) {

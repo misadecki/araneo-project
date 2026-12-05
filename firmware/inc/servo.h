@@ -35,7 +35,7 @@ int servo_set_rad(servo_id_t id, float rad);
 int servo_off(servo_id_t id);
 float servo_get_deg(servo_id_t id);
 float servo_get_rad(servo_id_t id);
-void servo_write_all_rad(const float rad[SERVO_COUNT]);
+int servo_write_all_rad(const float rad[SERVO_COUNT]);
 const struct servo_config* servo_cfg(servo_id_t id);
 const char* servo_name(servo_id_t id);
 int servo_id_from_str(const char* str, servo_id_t *id);

@@ -146,7 +146,8 @@ int servo_off(servo_id_t id) {
   return pwm_set_pulse_dt(&servos[id].pwm, 0);
 }
 
-void servo_write_all_rad(const float *rad) {
+int servo_write_all_rad(const float *rad) {
   for (int i = 0; i < SERVO_COUNT; ++i)
-    servo_set_rad((servo_id_t)i, rad[i]);
+    if (servo_set_rad((servo_id_t)i, rad[i]) < 0) return -EINVAL;
+  return 0;
 }
