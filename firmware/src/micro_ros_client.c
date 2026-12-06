@@ -16,6 +16,7 @@
 #include "micro_ros_client.h"
 #include <zephyr/task_wdt/task_wdt.h>
 
+
 #define CHECK(x) do {rcl_ret_t r_ = (x); if (r_ != RCL_RET_OK) { \
   LOG_ERR(#x " failed: %d", (int)r_); goto cleanup; }} while (0)
 
@@ -30,6 +31,9 @@ static float latest[SERVO_COUNT];
 static int64_t latest_ms;
 static uint32_t latest_seq, lost_count;
 static bool have_cmd;
+
+BUILD_ASSERT(ARRAY_SIZE(servo_msg.angle_rad) == SERVO_COUNT, "ServoCmd angle size != SERVO_COUNT");
+BUILD_ASSERT(sizeof(latest) == sizeof(servo_msg.angle_rad), "latest[] and ServoCmd differ in size");
 
 uint32_t micro_ros_lost_count(void) {
   return lost_count;
