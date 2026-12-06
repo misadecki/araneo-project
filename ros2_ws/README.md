@@ -181,10 +181,34 @@ in windows.
 
 ## Running
 
-### RViz Simulation (No Hardware)
+All commands assume a sourced workspace:
 
 ```bash
 source ros2_ws/install/setup.bash
+```
+
+The launch file `gait.launch.py` accepts the following arguments
+(list them with `ros2 launch quadruped_bringup gait.launch.py --show-args`):
+
+| Argument     | Default            | Description                                         |
+|--------------|--------------------|-----------------------------------------------------|
+| `gui`        | `false`            | Manual joint sliders instead of gait + IK           |
+| `hardware`   | `false`            | Start the micro-ROS agent and drive the real robot  |
+| `serial_dev` | `/dev/araneo_ros`  | Serial port of the micro-ROS link                   |
+
+### Model Preview (Manual Joint Sliders)
+
+Shows the URDF in RViz with `joint_state_publisher_gui`. Gait and IK are
+not started. Useful for checking joint axes and the zero pose during
+servo calibration.
+
+```bash
+ros2 launch quadruped_bringup gait.launch.py gui:=true
+```
+
+### RViz Simulation (No Hardware)
+
+```bash
 ros2 launch quadruped_bringup gait.launch.py
 ```
 
@@ -213,6 +237,49 @@ ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{angular: {z: 0.5}}"
 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"
 ```
 
+### Real Robot (Hardware)
+
+One-time setup: install the udev rules, so the robot's USB ports get
+stable names (`/dev/araneo_ros` for micro-ROS, `/dev/araneo_shell` for
+the Zephyr shell):
+
+```bash
+sudo cp araneo-project/tools/udev/99-araneo.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+Reconnect the robot and check:
+
+```bash
+ls -l /dev/araneo_*
+```
+
+Start the full stack with the micro-ROS agent:
+
+```bash
+ros2 launch quadruped_bringup gait.launch.py hardware:=true
+```
+
+Without udev rules, pass the port explicitly:
+
+```bash
+ros2 launch quadruped_bringup gait.launch.py hardware:=true serial_dev:=/dev/ttyACM0
+```
+
+Control the robot the same way as in simulation (keyboard, gamepad or
+`ros2 topic pub /cmd_vel ...`).
+
+> **Safety:** the firmware starts in the LOCKED state and holds the rest
+> pose. It unlocks only after it receives fresh `ServoCmd` messages close
+> to the rest pose, and locks again (slowly returning to rest) when
+> commands stop for more than 250 ms. Run the first tests with the robot
+> on a stand, legs in the air (for more check the `firmware/src/servo_thread.c`).
+
+Zephyr shell (servo calibration, diagnostics) on the second USB port:
+
+```bash
+minicom -D /dev/araneo_shell
+```
 Monitoring:
 
 ```bash
