@@ -6,10 +6,12 @@
 LOG_MODULE_REGISTER(servo, LOG_LEVEL_INF);
 BUILD_ASSERT(SERVO_COUNT == 8);
 
-#define SERVO(id, node, zero, d, lo, hi) \
-  [id] = {.pwm = PWM_DT_SPEC_GET(node), .zero_deg = (zero), \
-          .dir = (d), .min_deg = (lo), .max_deg = (hi), .current_deg = (zero), \
-          .min_pulse_ns = DT_PROP(node, min_pulse), .max_pulse_ns = DT_PROP(node, max_pulse)}
+#define SERVO_DT(node) \
+  .pwm = PWM_DT_SPEC_GET(node), \
+  .min_pulse_ns = DT_PROP(node, min_pulse), \
+  .max_pulse_ns = DT_PROP(node, max_pulse)
+
+#define ZERO(z) .zero_deg = (z), .current_deg = (z)
 
 static const char* const NAMES[SERVO_COUNT] = {
   [SERVO_FRONT_LEFT_COXA] = "flc",
@@ -36,16 +38,46 @@ int servo_id_from_str(const char *str, servo_id_t *id) {
   return -ENOENT;
 }
 
-// to be masured
 static struct servo_config servos[SERVO_COUNT] = {
-  SERVO(SERVO_FRONT_LEFT_COXA, DT_NODELABEL(servo_flc), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_FRONT_LEFT_TIBIA, DT_NODELABEL(servo_flt), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_FRONT_RIGHT_COXA, DT_NODELABEL(servo_frc), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_FRONT_RIGHT_TIBIA, DT_NODELABEL(servo_frt), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_BACK_LEFT_COXA, DT_NODELABEL(servo_blc), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_BACK_LEFT_TIBIA, DT_NODELABEL(servo_blt), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_BACK_RIGHT_COXA, DT_NODELABEL(servo_brc), 90.0f, 1, 0.0f, 180.0f),
-  SERVO(SERVO_BACK_RIGHT_TIBIA, DT_NODELABEL(servo_brt), 90.0f, 1, 0.0f, 180.0f),
+  [SERVO_FRONT_LEFT_COXA] = {
+    SERVO_DT(DT_NODELABEL(servo_flc)), ZERO(100.0f), .dir = -1, .min_deg =
+    40.0f, .max_deg = 150.0f
+  },
+
+  [SERVO_FRONT_LEFT_TIBIA] = {
+    SERVO_DT(DT_NODELABEL(servo_flt)), ZERO(150.0f), .dir = -1, .min_deg =
+    20.0f, .max_deg = 160.0f
+  },
+
+  [SERVO_FRONT_RIGHT_COXA] = {
+    SERVO_DT(DT_NODELABEL(servo_frc)), ZERO(120.0f), .dir = -1, .min_deg =
+    70.0f, .max_deg = 150.0f
+  },
+
+  [SERVO_FRONT_RIGHT_TIBIA] = {
+    SERVO_DT(DT_NODELABEL(servo_frt)), ZERO(30.0f), .dir = -1, .min_deg = 20.0f,
+    .max_deg = 150.0f
+  },
+
+  [SERVO_BACK_LEFT_COXA] = {
+    SERVO_DT(DT_NODELABEL(servo_blc)), ZERO(100.0f), .dir = -1, .min_deg =
+    50.0f, .max_deg = 160.0f
+  },
+
+  [SERVO_BACK_LEFT_TIBIA] = {
+    SERVO_DT(DT_NODELABEL(servo_blt)), ZERO(150.0f), .dir = -1, .min_deg =
+    20.0f, .max_deg = 160.0f
+  },
+
+  [SERVO_BACK_RIGHT_COXA] = {
+    SERVO_DT(DT_NODELABEL(servo_brc)), ZERO(100.0f), .dir = -1, .min_deg = 50.0f,
+    .max_deg = 160.0f
+  },
+
+  [SERVO_BACK_RIGHT_TIBIA] = {
+    SERVO_DT(DT_NODELABEL(servo_brt)), ZERO(30.0f), .dir = -1, .min_deg = 20.0f,
+    .max_deg = 150.0f
+  },
 };
 
 const struct servo_config* servo_cfg(servo_id_t id) {
