@@ -20,8 +20,8 @@ def generate_launch_description():
     serial_dev = LaunchConfiguration('serial_dev')
 
     return LaunchDescription([
-        DeclareLaunchArgument('gui', default_value='false', description='RViz
-                              GUI with sliders'),
+        DeclareLaunchArgument('gui', default_value='false', description='RViz'
+                              ' GUI with sliders'),
         
         DeclareLaunchArgument('hardware', default_value='false',
                               description='Control using micro-ROS'),
