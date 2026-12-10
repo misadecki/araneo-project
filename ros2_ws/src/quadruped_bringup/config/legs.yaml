@@ -3,18 +3,18 @@
     legs:
       front_left:
         offset: [-0.02987, -0.0401, 0.02825]
-        yaw: -2.0227
+        yaw: -1.9199
         q1_sign: -1
         q1_dir: -1
         q2_sign: -1
         q2_zero: -2.9943
-        femur_len: 0.0598
-        tibia_len: 0.0436
+        femur_len: 0.0596
+        tibia_len: 0.0435
         femur_ang: -0.2633
         lateral: 0.0105
       front_right:
         offset: [-0.02987, 0.0401, 0.02825]
-        yaw: 1.6365
+        yaw: 1.9199
         q1_sign: -1
         q1_dir: 1
         q2_sign: 1
@@ -25,7 +25,7 @@
         lateral: -0.0105
       back_left:
         offset: [0.04173, -0.0401, 0.02825]
-        yaw: -0.9243
+        yaw: -0.9599
         q1_sign: -1
         q1_dir: -1
         q2_sign: -1
@@ -36,7 +36,7 @@
         lateral: 0.0096
       back_right:
         offset: [0.04173, 0.0401, 0.02825]
-        yaw: 0.9205
+        yaw: 0.9599
         q1_sign: -1
         q1_dir: 1
         q2_sign: 1

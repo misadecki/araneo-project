@@ -48,8 +48,11 @@ def pose(link):
         link = find_elem(j, "parent").get("link")
     return M
 
-legs = [("FL", "left_front"), ("FR", "right_front"), ("BL", "left_back"), ("BR", "right_back")]
+legs = [("FL", "front_left"), ("FR", "front_right"), ("BL", "back_left"), ("BR",
+                                                                           "back_right")]
 np.set_printoptions(precision=5, suppress=True)
+
+results = []
 
 for label, n in legs:
     coxa, tibia = joints[n + "_coxa"], joints[n + "_tibia"]
@@ -87,15 +90,21 @@ for label, n in legs:
     q1_sign = 1 if coxa_axis[2] > 0 else -1
     q2_sign = 1 if tibia_axis[1] > 0 else -1
 
-    print(f"{label} ({n})")
-    print(f"  offset      = {offset}")
-    print(f"  yaw         = {yaw:.4f} rad ({np.degrees(yaw):.1f} deg)")
-    print(f"  femur_len   = {femur_len:.4f}   femur_ang = {femur_ang:.4f}")
-    print(f"  tibia_len   = {tibia_len:.4f}   dy = {lateral * 1000:.1f} mm")
-    print(f"  q1_sign     = {q1_sign:+d}   (coxa in body: {coxa_axis})")
-    print(f"  q2_sign     = {q2_sign:+d}   (tibia in leg: {tibia_axis}")
-    print(f"  q2_zero     = {q2_zero:.4f} rad ({np.degrees(q2_zero):.1f} deg)")
-    print(f"femur_ang = {femur_ang:.4f} rad ({np.degrees(femur_ang):.1f} deg)")
-    print(f"lateral = {lateral:.4f}");
-    print()
+    q1_dir = -1 if label.endswith("L") else 1
+    results.append((n, offset, yaw, q1_sign, q1_dir, q2_sign, q2_zero,
+                        femur_len, tibia_len, femur_ang, lateral))
 
+print("/**:")
+print("  ros__parameters:")
+print("    legs:")
+for (n, off, yaw, q1s, q1d, q2s, q2z, fl, tl, fa, lat) in results:
+    print(f"      {n}:")
+    print(f"        offset: [{off[0]:.5f}, {off[1]:.5f}, {off[2]:.5f}]")
+    print(f"        yaw: {yaw:.4f}")
+    print(f"        q1_sign: {q1s}")
+    print(f"        q1_dir: {q1d}")
+    print(f"        q2_sign: {q2s}")
+    print(f"        q2_zero: {q2z:.4f}")
+    print(f"        femur_len: {fl:.4f}")
+    print(f"        tibia_len: {tl:.4f}")
+    print(f"        femur_ang: {fa:.4f}")
