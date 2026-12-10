@@ -18,7 +18,7 @@
 
 LOG_MODULE_REGISTER(servo_thread, LOG_LEVEL_INF);
 
-static const float REST[SERVO_COUNT] = {0};
+static const float REST[SERVO_COUNT] = {0, 0.149, 0, -0.157, 0, 0.157, 0, -0.157};
 static atomic_t servo_manual = ATOMIC_INIT(0);
 
 bool servo_manual_get(void) {
