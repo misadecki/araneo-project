@@ -3,7 +3,7 @@ gait_node:
     gait: walk # trot | walk
     q1_m: 0.3
     # q2_st: 2.8415 # pi - 0.3
-    q2_st: 3.14
+    q2_st: 3.2971 # 2pi − |q2_zero|
     Tsw: 0.3
     dq2: -0.6
     a_max: 0.2

@@ -108,3 +108,4 @@ for (n, off, yaw, q1s, q1d, q2s, q2z, fl, tl, fa, lat) in results:
     print(f"        femur_len: {fl:.4f}")
     print(f"        tibia_len: {tl:.4f}")
     print(f"        femur_ang: {fa:.4f}")
+    print(f"        lateral: {lateral:.4f}")
