@@ -166,7 +166,7 @@ git -C modules/lib/micro_ros_zephyr_module apply \
 You need to use udev rules for USB shell and ROS communication:
 
 ```bash
-sudo cp tools/udev/99-araneo.rules /etc/udev/rules.d/
+sudo cp tools/udev/70-araneo.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
@@ -180,14 +180,53 @@ cp -r /workspace/araneo-project/ros2_ws/src/quadruped_msgs src/quadruped_msgs; \
 
 The path is the one seen **inside the container**. A custom message type must be known on both sides (firmware library and ROS 2 agent), otherwise they do not understand each other.
 
-### Creating or refreshing the patch
+### Why a patch for the USB serial transport
 
-Do this after editing `libmicroros.mk` by hand, or if the patch stops applying:
+The module's `serial-usb` transport calls `usb_enable()` every time the
+transport is opened and treats any non-zero result as an error. In this
+project USB is already enabled when the transport opens: at boot
+(`CONFIG_USB_DEVICE_INITIALIZE_AT_BOOT=y`, needed for the Zephyr shell
+on the second CDC ACM port), and the transport is opened several times
+(agent ping, session creation, reconnects). `usb_enable()` then returns
+`-EALREADY` ("already enabled"), which is not a failure. The patch
+accepts it:
 
-```bash
+```
+if (ret != 0 && ret != -EALREADY) {
+```
+
+Without it, `rclc_support_init()` fails with "Failed to enable USB".
+
+### Creating or refreshing the patches
+
+Both patches modify the same module repository, so limit `git diff` to
+the file each patch covers:
+
+```
 mkdir -p /workspace/araneo-project/firmware/patches
 cd /workspace/zephyrproject/modules/lib/micro_ros_zephyr_module
-git diff > /workspace/araneo-project/firmware/patches/libmicroros-quadruped.patch
+git diff -- modules/libmicroros/libmicroros.mk \
+  > /workspace/araneo-project/firmware/patches/libmicroros-quadruped.patch
+git diff -- modules/libmicroros/microros_transports/serial-usb/microros_transports.c \
+  > /workspace/araneo-project/firmware/patches/microros-usb-ealready.patch
+```
+
+### Applying the patches
+
+```
+cd /workspace/zephyrproject/modules/lib/micro_ros_zephyr_module
+for p in /workspace/araneo-project/firmware/patches/*.patch; do
+  git apply --check "$p" && git apply "$p"
+done
+```
+
+After applying the patches, rebuild the firmware with `west build -p always`.
+If `libmicroros.mk` changed (e.g. new or modified messages in `quadruped_msgs`),
+first remove the cached library so it is rebuilt:
+
+```bash
+cd /workspace/zephyrproject/modules/lib/micro_ros_zephyr_module/modules/libmicroros
+rm -rf libmicroros.a include micro_ros_src
 ```
 
 ## 4. Build the firmware

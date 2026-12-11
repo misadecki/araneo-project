@@ -1,0 +1,13 @@
+diff --git a/modules/libmicroros/microros_transports/serial-usb/microros_transports.c b/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
+index 289e382..b85a08b 100644
+--- a/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
++++ b/modules/libmicroros/microros_transports/serial-usb/microros_transports.c
+@@ -77,7 +77,7 @@ bool zephyr_transport_open(struct uxrCustomTransport * transport){
+     }
+ 
+     ret = usb_enable(NULL);
+-    if (ret != 0) {
++    if (ret != 0 && ret != -EALREADY) {
+         printk("Failed to enable USB\n");
+         return false;
+     }
