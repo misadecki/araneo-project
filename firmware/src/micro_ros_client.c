@@ -81,7 +81,7 @@ static void micro_ros_thread(void *a, void *b, void *c) {
 
     LOG_INF("Agent found.");
 
-    int wdt_id = task_wdt_add(PING_PERIOD_MS, NULL, NULL);
+    int wdt_id = -1;
 
     rcl_allocator_t alloc = rcl_get_default_allocator();
     rclc_support_t support;
@@ -103,6 +103,11 @@ static void micro_ros_thread(void *a, void *b, void *c) {
     have_exec = true;
     CHECK(rclc_executor_add_subscription(&exec, &sub, &servo_msg, servo_callback,
                                    ON_NEW_DATA));
+    wdt_id = task_wdt_add(PING_PERIOD_MS, NULL, NULL);
+
+    if (wdt_id < 0) {
+      LOG_WRN("task_wdt_add failed: %d", wdt_id);
+    }
 
     int missed = 0;
     int64_t last_ping = k_uptime_get();
@@ -120,6 +125,11 @@ static void micro_ros_thread(void *a, void *b, void *c) {
     LOG_WRN("Agent lost. Reconnecting..");
 
     cleanup:
+      if (wdt_id >= 0) {
+        task_wdt_delete(wdt_id);
+        wdt_id = -1;
+      }
+
       if (have_sup) {
         rmw_context_t* ctx = rcl_context_get_rmw_context(&support.context);
         rmw_uros_set_context_entity_destroy_session_timeout(ctx, 0);
