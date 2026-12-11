@@ -21,6 +21,7 @@ ManeuverNode::ManeuverNode() : rclcpp::Node("maneuver_node") {
   pub = create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
 
   start = now() + rclcpp::Duration(1s);
+  seg_start = start;
   tim = create_wall_timer(std::chrono::duration<double>(1.0 / rate), [this]
                           {tick();});
 }
@@ -29,8 +30,12 @@ void ManeuverNode::tick() {
   const auto t = now();
   if (t < start) return;
 
-  while (idx < PLAN.size() && (t - seg_start).seconds() >= PLAN[idx].duration_s
-          && started) {
+  if (!started) {
+    started = true;
+    seg_start = t;
+  }
+
+  while (idx < PLAN.size() && (t - seg_start).seconds() >= PLAN[idx].duration_s) {
     ++idx;
     seg_start = t;
     announced = false;
