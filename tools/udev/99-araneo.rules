@@ -1,4 +1,0 @@
-SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0001",
-ENV{ID_USB_INTERFACE_NUM}=="00", SYMLINK+="araneo_ros"
-SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0001",
-ENV{ID_USB_INTERFACE_NUM}=="02", SYMLINK+="araneo_shell"
