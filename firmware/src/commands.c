@@ -170,7 +170,7 @@ static int servo_cmd_table(const struct shell *sh, size_t argc, char **argv) {
   }
   return 0;
 }
-
+// servo jog <id> <deg> -- change servo angle by dangle
 static int servo_cmd_jog(const struct shell *sh, size_t argc, char **argv) {
   servo_id_t id;
   float da;
@@ -185,6 +185,36 @@ static int servo_cmd_jog(const struct shell *sh, size_t argc, char **argv) {
     return ret;
   }
   shell_print(sh, "%s: %.1f deg", servo_name(id), (double)servo_get_deg(id));
+  return 0;
+}
+// servo raw <id> <deg> -- set angle without limits
+static int servo_cmd_raw(const struct shell *sh, size_t argc, char **argv) {
+  servo_id_t id;
+  float deg;
+  if (parse_servo_id(sh, argv[1], &id) < 0 || parse_float(sh, argv[2], &deg) < 0)
+    return -EINVAL;
+  servo_manual_set(true);
+  const int ret = servo_set_deg_raw(id, deg);
+  if (ret < 0) {
+    shell_error(sh, "Failed: %d", ret);
+    return ret;
+  }
+  shell_print(sh, "%s: %.1f deg (no limits)", servo_name(id),
+              (double)servo_get_deg(id));
+  return 0;
+}
+// sleep -- put the robot in sleep pose
+static int servo_cmd_sleep(const struct shell *sh, size_t argc, char **argv) {
+  shell_print(sh, "Folding..");
+  servo_sleep();
+  shell_print(sh, "Folded, servos off.");
+  return 0;
+}
+// wakeup -- wakeup the robot from sleep pose
+static int servo_cmd_wakeup(const struct shell *sh, size_t argc, char **argv) {
+  shell_print(sh, "Unfolding..");
+  servo_wakeup();
+  shell_print(sh, "Rest pose achieved. Use 'servo run' to enable ROS 2 control.");
   return 0;
 }
 
@@ -206,6 +236,11 @@ SHELL_STATIC_SUBCMD_SET_CREATE(servo_cmds,
   SHELL_CMD(table, NULL, "print calibration table", servo_cmd_table),
   SHELL_CMD_ARG(jog, NULL, "<id> <delta_deg> -- shift angle by delta_deg",
                 servo_cmd_jog, 3, 0),
+  SHELL_CMD_ARG(raw, NULL, "<id> <deg> -- set angle ignoring limits",
+                servo_cmd_raw, 3, 0),
+  SHELL_CMD(sleep, NULL, "Fold the robot for transport, servos off",
+            servo_cmd_sleep),
+  SHELL_CMD(wakeup, NULL, "Unfold the robot to the rest pose", servo_cmd_wakeup),
   SHELL_SUBCMD_SET_END
 );
 
