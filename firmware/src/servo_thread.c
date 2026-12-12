@@ -4,6 +4,7 @@
 #include <zephyr/drivers/watchdog.h>
 #include <zephyr/task_wdt/task_wdt.h>
 #include "micro_ros_client.h"
+#include "servo.h"
 #include "servo_thread.h"
 
 #define WDT_TIMEOUT_MS 500
@@ -16,16 +17,25 @@
 #define PWM_OFF_AFTER_MS 500
 #define SERVO_STACK_SIZE 2048
 #define SERVO_PRIORITY 4
+#define POSE_SPEED_DPS 60.0f
+#define POSE_STEP_MS 10
 
 LOG_MODULE_REGISTER(servo_thread, LOG_LEVEL_INF);
 
 static const float REST[SERVO_COUNT] = {0};
+//to be measured
+static const float SLEEP[SERVO_COUNT] = {0};
 static atomic_t servo_manual = ATOMIC_INIT(0);
 
-enum servo_state_t {
+enum servo_state {
   LOCKED,
   SYNC,
   TRACK
+};
+
+enum servo_group {
+  COXA,
+  TIBIA
 };
 
 bool servo_manual_get(void) {
@@ -42,6 +52,48 @@ int servo_rest_write(void) {
 
 float servo_rest_rad(servo_id_t id) {
   return REST[id];
+}
+
+static int servos_move_to(const float target[SERVO_COUNT], enum servo_group g) {
+  const float step = POSE_SPEED_DPS * (POSE_STEP_MS / 1000.0f);
+  bool done = false;
+
+  while (!done) {
+    done = true;
+    for (int i = 0; i < SERVO_COUNT; ++i) {
+      if (g != TIBIA) continue;
+      const float cur = servo_get_deg((servo_id_t)i);
+      const float d = target[i] - cur;
+      if (fabsf(d) <= step) {
+        servo_set_deg_raw((servo_id_t)i, target[i]);
+      } else {
+        servo_set_deg_raw((servo_id_t)i, cur + (d > 0 ? step: -step));
+        done = false;
+      }
+    }
+    k_msleep(POSE_STEP_MS);
+  }
+  return 0;
+}
+
+int servo_sleep(void) {
+  servo_manual_set(true);
+  servos_move_to(SLEEP, TIBIA);
+  servos_move_to(SLEEP, COXA);
+  for (int i = 0; i < SERVO_COUNT; ++i) servo_off((servo_id_t)i);
+  return 0;
+}
+
+int servo_wakeup(void) {
+  servo_manual_set(true);
+  float rest_deg[SERVO_COUNT];
+  for (int i = 0; i < SERVO_COUNT; ++i) {
+    const struct servo_config *c = servo_cfg((servo_id_t)i);
+    rest_deg[i] = c->zero_deg + c->dir * REST[i] * RAD_TO_DEG;
+  }
+  servos_move_to(rest_deg, COXA);
+  servos_move_to(rest_deg, TIBIA);
+  return 0;
 }
 
 static float max_dev(const float a[SERVO_COUNT], const float b[SERVO_COUNT]) {
@@ -62,7 +114,7 @@ static float ramp(float cur, float tgt, float step) {
   return tgt;
 }
 
-static void set_state(enum servo_state_t *st, enum servo_state_t next) {
+static void set_state(enum servo_state *st, enum servo_state next) {
   static const char* const names[] = {"LOCKED", "SYNC", "TRACK"};
   if (*st != next) {
     LOG_INF("-> %s", names[next]);
@@ -85,7 +137,7 @@ static void servo_thread(void *a, void *b, void *c) {
     LOG_ERR("Servo watchdog add failed %d.", wdt_id);
   }
 
-  enum servo_state_t st = LOCKED;
+  enum servo_state st = LOCKED;
   bool pwm_off = false;
   bool was_manual = false;
   int64_t last_fresh = k_uptime_get();
