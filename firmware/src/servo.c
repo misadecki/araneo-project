@@ -1,4 +1,5 @@
 #include "servo.h"
+#include "zephyr/drivers/pwm.h"
 #include <zephyr/logging/log.h>
 #include <strings.h>
 #include <math.h>
@@ -146,6 +147,20 @@ int servo_init_all(void) {
 
   LOG_INF("Initialized %d servos.", SERVO_COUNT);
   return 0;
+}
+
+int servo_set_deg_raw(servo_id_t id, float deg) {
+  if (id >= SERVO_COUNT) return -EINVAL;
+  struct servo_config *s = &servos[id];
+  if (!pwm_is_ready_dt(&s->pwm)) return -ENODEV;
+  if (!isfinite(deg)) return -EINVAL;
+
+  deg = fminf(fmaxf(deg, 0.0f), 180.0f);
+  const float ns = s->min_pulse_ns + (s->max_pulse_ns - s->min_pulse_ns) * 
+                  (deg / 180.0f);
+  const int ret = pwm_set_pulse_dt(&s->pwm, (uint32_t)ns);
+  if (ret == 0) s->current_deg = deg;
+  return ret;
 }
 
 int servo_set_deg(servo_id_t id, float deg) {

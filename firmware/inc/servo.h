@@ -39,6 +39,7 @@ struct servo_config {
 
 int servo_init_all(void);
 int servo_init(servo_id_t id);
+int servo_set_deg_raw(servo_id_t id, float deg);
 int servo_set_deg(servo_id_t id, float deg);
 int servo_set_rad(servo_id_t id, float rad);
 int servo_off(servo_id_t id);
