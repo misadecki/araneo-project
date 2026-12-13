@@ -10,5 +10,6 @@ int servo_rest_write(void);
 float servo_rest_rad(servo_id_t id);
 int servo_sleep(void);
 int servo_wakeup(void);
+void servo_angle_log_set(uint32_t period_ms);
 
 #endif // SERVO_THREAD_H

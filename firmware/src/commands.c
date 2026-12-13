@@ -42,6 +42,25 @@ static int parse_float(const struct shell *sh, const char *s, float *out) {
   }
   return 0;
 }
+
+static int servo_cmd_log(const struct shell *sh, size_t argc, char **argv) {
+  if (strcmp(argv[1], "off") == 0) {
+    servo_angle_log_set(0);
+    shell_print(sh, "Angle log off.");
+    return 0;
+  }
+
+  if (strcmp(argv[1], "on") != 0) {
+    shell_error(sh, "Usage: servo log on [period_ms] | off");
+    return -EINVAL;
+  }
+  long ms = (argc > 2) ? strtol(argv[2], NULL, 10) : 100;
+  if (ms < 20) ms = 20;
+  servo_angle_log_set((uint32_t)ms);
+  shell_print(sh, "Angle log every %ld ms", ms);
+  return 0;
+}
+
 // servo deg <id> <deg>
 static int servo_cmd_deg(const struct shell *sh, size_t argc, char **argv) {
   servo_id_t id;
@@ -241,6 +260,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(servo_cmds,
   SHELL_CMD(sleep, NULL, "Fold the robot for transport, servos off",
             servo_cmd_sleep),
   SHELL_CMD(wakeup, NULL, "Unfold the robot to the rest pose", servo_cmd_wakeup),
+  SHELL_CMD_ARG(log, NULL, "on [period_ms] | off -- periodic angle log",
+                servo_cmd_log, 2, 1),
   SHELL_SUBCMD_SET_END
 );
 

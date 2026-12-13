@@ -19,6 +19,7 @@
 #define SERVO_PRIORITY 4
 #define POSE_SPEED_DPS 60.0f
 #define POSE_STEP_MS 10
+#define ANGLE_LOG_DEFAULT_MS 100
 
 LOG_MODULE_REGISTER(servo_thread, LOG_LEVEL_INF);
 
@@ -26,6 +27,7 @@ static const float REST[SERVO_COUNT] = {0};
 //to be measured
 static const float SLEEP[SERVO_COUNT] = {0};
 static atomic_t servo_manual = ATOMIC_INIT(0);
+static atomic_t angle_log_ms = ATOMIC_INIT(0);
 
 enum servo_state {
   LOCKED,
@@ -37,6 +39,14 @@ enum servo_group {
   COXA,
   TIBIA
 };
+
+static enum servo_group group_of(int i) {
+  return (i % 2) ? TIBIA : COXA;
+}
+
+void servo_angle_log_set(uint32_t period_ms) {
+  atomic_set(&angle_log_ms, (atomic_val_t)period_ms);
+}
 
 bool servo_manual_get(void) {
   return atomic_get(&servo_manual) != 0;
@@ -54,6 +64,15 @@ float servo_rest_rad(servo_id_t id) {
   return REST[id];
 }
 
+static void log_angles(const char *state, const float rad[SERVO_COUNT]) {
+  LOG_INF("%s FL %6.1f %6.1f | FR %6.1f %6.1f | BL %6.1f %6.1f | BR %6.1f %6.1f",
+          state,
+          (double)(rad[0] * RAD_TO_DEG), (double)(rad[1] * RAD_TO_DEG),
+          (double)(rad[2] * RAD_TO_DEG), (double)(rad[3] * RAD_TO_DEG),
+          (double)(rad[4] * RAD_TO_DEG), (double)(rad[5] * RAD_TO_DEG),
+          (double)(rad[6] * RAD_TO_DEG), (double)(rad[7] * RAD_TO_DEG));
+}
+
 static int servos_move_to(const float target[SERVO_COUNT], enum servo_group g) {
   const float step = POSE_SPEED_DPS * (POSE_STEP_MS / 1000.0f);
   bool done = false;
@@ -61,7 +80,7 @@ static int servos_move_to(const float target[SERVO_COUNT], enum servo_group g) {
   while (!done) {
     done = true;
     for (int i = 0; i < SERVO_COUNT; ++i) {
-      if (g != TIBIA) continue;
+      if (group_of(i) != g) continue;
       const float cur = servo_get_deg((servo_id_t)i);
       const float d = target[i] - cur;
       if (fabsf(d) <= step) {
@@ -142,6 +161,7 @@ static void servo_thread(void *a, void *b, void *c) {
   bool was_manual = false;
   int64_t last_fresh = k_uptime_get();
   int64_t next = last_fresh;
+  int64_t last_log = 0;
 
   while (1) {
     const int64_t now = k_uptime_get();
@@ -201,6 +221,13 @@ static void servo_thread(void *a, void *b, void *c) {
       #else
         servo_write_all_rad(cur);
       #endif
+
+      const uint32_t log_ms = (uint32_t)atomic_get(&angle_log_ms);
+      if (log_ms > 0 && (now - last_log) >= log_ms) {
+        static const char * const names[] = {"LOCKED", "SYNC", "TRACK"};
+        last_log = now;
+        log_angles(names[st], cur);
+      }
     }
 
     if (wdt_id >= 0 && task_wdt_feed(wdt_id) != 0) {
