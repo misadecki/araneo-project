@@ -24,8 +24,10 @@
 LOG_MODULE_REGISTER(servo_thread, LOG_LEVEL_INF);
 
 static const float REST[SERVO_COUNT] = {0};
-//to be measured
-static const float SLEEP[SERVO_COUNT] = {0};
+static const float SLEEP[SERVO_COUNT] = { 40.0f, 0.0f, 
+                                         170.0f, 0.0f, 
+                                          40.0f, 0.0f, 
+                                         170.0f, 0.0f};
 static atomic_t servo_manual = ATOMIC_INIT(0);
 static atomic_t angle_log_ms = ATOMIC_INIT(0);
 
