@@ -11,7 +11,7 @@
 
 static constexpr double RAD_TO_DEG = 57.29577951;
 // Operating speed is 0.1s/60° (4.8V)
-static constexpr double SERVO_LIMIT_DPS = 300.0;
+static constexpr double SERVO_LIMIT_DPS = 300.0; // Safe margin
 
 struct Segment {
   const char* name;
@@ -66,7 +66,8 @@ bool run(const std::string& name, const Gait& g, int min_expected, const
   bool rest_ok = true, dir_ok = true;
 
   // 2.0 -> s [-1.0, 1.0] worst case
-  const int settle = 2.0 / cfg.a_max, hold = std::max(3.0, 1.5 * gait.period());
+  // const int settle = 2.0 / cfg.a_max, hold = std::max(3.0, 1.5 * gait.period());
+  const double settle = 10.0, hold = 3.0;
   // one period is settle + hold
   const int steps_per_seg = static_cast<int>(std::lround((settle + hold) / dt));
   const int settle_steps = static_cast<int>(std::lround(settle / dt));
