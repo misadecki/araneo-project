@@ -451,6 +451,12 @@ not sourced. `vcs import < deps.repos`, `colcon build --symlink-install`, `sourc
 
 ---
 
+## TO-DO
+
+- [ ] Speaker code
+- [ ] Reduce leg slipping
+- [ ] Add battery measurement in code
+
 ## Notes
 
 - The micro-ROS client runs in its own thread (`microros_client.c`); `main()` only consumes the latest command and drives the servos. If the agent disappears the client destroys its entities (`*_fini`) and creates them again when the agent is back.
